@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>EthOS Fishing Simulator 🎣</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(180deg, #87CEEB 0%, #4682B4 50%, #191970 100%);
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .ocean {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(180deg, #4682B4 0%, #191970 100%);
+            animation: wave 3s ease-in-out infinite;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .fishing-line {
+            position: absolute;
+            width: 3px;
+            background: #8B4513;
+            transform-origin: top;
+            transition: height 0.5s ease;
+            left: 50%;
+            top: 20%;
+            display: none;
+        }
+
+        .hook {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: #C0C0C0;
+            border-radius: 50%;
+            bottom: -7px;
+            left: -6px;
+        }
+
+        .fish {
+            position: absolute;
+            font-size: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .treasure-box {
+            position: absolute;
+            font-size: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            animation: sparkle 2s infinite;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+        }
+
+        .ui-panel {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00FF00;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            z-index: 100;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            touch-action: manipulation;
+            color: white;
+        }
+
+        .cast-btn {
+            background: linear-gradient(45deg, #FF6B6B, #FF8E53);
+        }
+
+        .reel-btn {
+            background: linear-gradient(45deg, #4ECDC4, #44A08D);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .reel-btn.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #00FF00;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 200;
+            display: none;
+            max-width: 80%;
+        }
+
+        .code-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #FFD700;
+            margin: 10px 0;
+            letter-spacing: 3px;
+        }
+
+        .close-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #FF6B6B;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .inventory {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00FF00;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 200px;
+            z-index: 100;
+        }
+
+        .rotate-hint {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 1000;
+            display: none;
+        }
+
+        @media (orientation: portrait) {
+            .rotate-hint {
+                display: block;
+            }
+            .game-container {
+                filter: blur(5px);
+            }
+        }
+
+        .easter-egg {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            z-index: 50;
+        }
+    </style>
+</head>
+<body>
+    <div class="rotate-hint">
+        <h2>🔄 Please Rotate Your Device</h2>
+        <p>This game is best played in landscape mode!</p>
+    </div>
+
+    <div class="game-container">
+        <div class="ocean"></div>
+        
+        <div class="fishing-line" id="fishingLine">
+            <div class="hook"></div>
+        </div>
+
+        <div class="ui-panel">
+            <div>🎣 EthOS Fishing Simulator</div>
+            <div>Fish Caught: <span id="fishCount">0</span></div>
+            <div>Codes Found: <span id="codeCount">0</span>/∞</div>
+            <div>Level: <span id="level">1</span></div>
+        </div>
+
+        <div class="inventory">
+            <div><strong>Latest Codes:</strong></div>
+            <div id="recentCodes" style="font-size: 12px; margin-top: 5px;">
+                Waiting for invitation...
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn cast-btn" id="castBtn">🎣 CAST LINE</button>
+            <button class="btn reel-btn" id="reelBtn">⚡ REEL IN</button>
+        </div>
+
+        <div class="message" id="messageBox">
+            <div id="messageContent"></div>
+            <button class="close-btn" id="closeBtn">Continue Fishing</button>
+        </div>
+
+        <div class="easter-egg">
+            Made for @Ethereum_OS 💫
+        </div>
+    </div>
+
+    <script>
+        class FishingGame {
+            constructor() {
+                this.fishCount = 0;
+                this.codeCount = 0;
+                this.level = 1;
+                this.isLineCast = false;
+                this.recentCodes = [];
+                this.gameItems = [];
+                
+                this.fishTypes = ['🐟', '🐠', '🐡', '🦈', '🐙', '🦑', '🐳', '🐋'];
+                this.rareCreatures = ['🦄', '🐉', '⚡', '💎', '🌟'];
+                
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.startGameLoop();
+                this.showWelcomeMessage();
+            }
+
+            setupEventListeners() {
+                document.getElementById('castBtn').addEventListener('click', () => this.castLine());
+                document.getElementById('reelBtn').addEventListener('click', () => this.reelIn());
+                document.getElementById('closeBtn').addEventListener('click', () => this.closeMessage());
+                
+                // Prevent zoom on double tap
+                document.addEventListener('touchstart', (e) => {
+                    if (e.touches.length > 1) {
+                        e.preventDefault();
+                    }
+                });
+                
+                let lastTouchEnd = 0;
+                document.addEventListener('touchend', (e) => {
+                    const now = (new Date()).getTime();
+                    if (now - lastTouchEnd <= 300) {
+                        e.preventDefault();
+                    }
+                    lastTouchEnd = now;
+                }, false);
+            }
+
+            castLine() {
+                if (this.isLineCast) return;
+                
+                this.isLineCast = true;
+                const line = document.getElementById('fishingLine');
+                const castBtn = document.getElementById('castBtn');
+                const reelBtn = document.getElementById('reelBtn');
+                
+                line.style.display = 'block';
+                line.style.height = '300px';
+                
+                castBtn.style.opacity = '0.5';
+                castBtn.style.pointerEvents = 'none';
+                reelBtn.classList.add('active');
+                
+                // Spawn random items after a delay
+                setTimeout(() => this.spawnRandomItems(), 1000);
+            }
+
+            reelIn() {
+                if (!this.isLineCast) return;
+                
+                this.isLineCast = false;
+                const line = document.getElementById('fishingLine');
+                const castBtn = document.getElementById('castBtn');
+                const reelBtn = document.getElementById('reelBtn');
+                
+                line.style.height = '0px';
+                setTimeout(() => {
+                    line.style.display = 'none';
+                }, 500);
+                
+                castBtn.style.opacity = '1';
+                castBtn.style.pointerEvents = 'all';
+                reelBtn.classList.remove('active');
+                
+                this.checkForCatch();
+                this.clearItems();
+            }
+
+            spawnRandomItems() {
+                if (!this.isLineCast) return;
+                
+                const oceanHeight = window.innerHeight * 0.6;
+                const oceanTop = window.innerHeight * 0.4;
+                
+                // Spawn fish
+                for (let i = 0; i < 3 + Math.floor(this.level / 2); i++) {
+                    setTimeout(() => {
+                        if (this.isLineCast) {
+                            this.createFish();
+                        }
+                    }, Math.random() * 2000);
+                }
+                
+                // Spawn treasure boxes (less frequent)
+                if (Math.random() < 0.3 + (this.level * 0.1)) {
+                    setTimeout(() => {
+                        if (this.isLineCast) {
+                            this.createTreasureBox();
+                        }
+                    }, Math.random() * 3000);
+                }
+            }
+
+            createFish() {
+                const fish = document.createElement('div');
+                fish.className = 'fish';
+                
+                const isRare = Math.random() < 0.1;
+                fish.textContent = isRare ? 
+                    this.rareCreatures[Math.floor(Math.random() * this.rareCreatures.length)] :
+                    this.fishTypes[Math.floor(Math.random() * this.fishTypes.length)];
+                
+                const oceanHeight = window.innerHeight * 0.6;
+                const oceanTop = window.innerHeight * 0.4;
+                
+                fish.style.left = Math.random() * (window.innerWidth - 50) + 'px';
+                fish.style.top = (oceanTop + Math.random() * oceanHeight) + 'px';
+                
+                // Movement animation
+                const direction = Math.random() < 0.5 ? 1 : -1;
+                fish.style.transform = direction === 1 ? 'scaleX(1)' : 'scaleX(-1)';
+                
+                fish.addEventListener('click', () => this.catchFish(fish, isRare));
+                
+                document.body.appendChild(fish);
+                this.gameItems.push(fish);
+                
+                // Auto-move fish
+                const moveInterval = setInterval(() => {
+                    if (fish.parentNode) {
+                        const currentLeft = parseInt(fish.style.left);
+                        const newLeft = currentLeft + (direction * 2);
+                        
+                        if (newLeft < -50 || newLeft > window.innerWidth) {
+                            fish.remove();
+                            clearInterval(moveInterval);
+                        } else {
+                            fish.style.left = newLeft + 'px';
+                        }
+                    } else {
+                        clearInterval(moveInterval);
+                    }
+                }, 100);
+                
+                // Remove after timeout
+                setTimeout(() => {
+                    if (fish.parentNode) {
+                        fish.remove();
+                        clearInterval(moveInterval);
+                    }
+                }, 8000);
+            }
+
+            createTreasureBox() {
+                const box = document.createElement('div');
+                box.className = 'treasure-box';
+                box.textContent = '📦';
+                
+                const oceanHeight = window.innerHeight * 0.6;
+                const oceanTop = window.innerHeight * 0.4;
+                
+                box.style.left = Math.random() * (window.innerWidth - 50) + 'px';
+                box.style.top = (oceanTop + Math.random() * oceanHeight) + 'px';
+                
+                box.addEventListener('click', () => this.openTreasureBox(box));
+                
+                document.body.appendChild(box);
+                this.gameItems.push(box);
+                
+                // Remove after timeout
+                setTimeout(() => {
+                    if (box.parentNode) {
+                        box.remove();
+                    }
+                }, 10000);
+            }
+
+            catchFish(fish, isRare) {
+                fish.style.transform += ' scale(1.5)';
+                fish.style.transition = 'all 0.3s ease';
+                
+                setTimeout(() => {
+                    fish.remove();
+                }, 300);
+                
+                this.fishCount++;
+                this.updateUI();
+                
+                if (isRare) {
+                    this.showMessage(`🌟 RARE CATCH! ${fish.textContent}`, 'You caught a legendary creature!');
+                    this.level++;
+                } else {
+                    this.showMessage(`🎣 Nice Catch! ${fish.textContent}`, 'Added to your collection!');
+                }
+            }
+
+            openTreasureBox(box) {
+                box.style.transform = 'scale(1.5) rotate(360deg)';
+                box.style.transition = 'all 0.5s ease';
+                
+                setTimeout(() => {
+                    box.remove();
+                }, 500);
+                
+                const code = this.generateRandomCode();
+                this.codeCount++;
+                this.recentCodes.unshift(code);
+                if (this.recentCodes.length > 5) {
+                    this.recentCodes.pop();
+                }
+                
+                this.updateUI();
+                
+                const specialMessages = [
+                    'Could this be your EthOS invitation? 🤔',
+                    'This 8-letter code looks familiar... 🔑',
+                    'Found in the depths of the blockchain ocean! ⛓️',
+                    'Satoshi would be proud! 🐟',
+                    'Decentralized treasure discovered! 🏴‍☠️'
+                ];
+                
+                const message = specialMessages[Math.floor(Math.random() * specialMessages.length)];
+                this.showMessage(`📦 TREASURE UNLOCKED!`, `Code Found: ${code}<br><br>${message}`);
+            }
+
+            generateRandomCode() {
+                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+                let code = '';
+                for (let i = 0; i < 8; i++) {
+                    code += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                return code;
+            }
+
+            checkForCatch() {
+                // Random chance to catch something even without clicking
+                if (Math.random() < 0.2) {
+                    this.fishCount++;
+                    this.updateUI();
+                    this.showMessage('🎣 Lucky Catch!', 'A fish got caught on your hook while reeling in!');
+                }
+            }
+
+            clearItems() {
+                this.gameItems.forEach(item => {
+                    if (item.parentNode) {
+                        item.remove();
+                    }
+                });
+                this.gameItems = [];
+            }
+
+            updateUI() {
+                document.getElementById('fishCount').textContent = this.fishCount;
+                document.getElementById('codeCount').textContent = this.codeCount;
+                document.getElementById('level').textContent = this.level;
+                
+                const recentCodesDiv = document.getElementById('recentCodes');
+                if (this.recentCodes.length > 0) {
+                    recentCodesDiv.innerHTML = this.recentCodes.map(code => 
+                        `<div style="color: #FFD700; font-family: monospace;">${code}</div>`
+                    ).join('');
+                } else {
+                    recentCodesDiv.innerHTML = 'Waiting for invitation...';
+                }
+            }
+
+            showMessage(title, content) {
+                const messageBox = document.getElementById('messageBox');
+                const messageContent = document.getElementById('messageContent');
+                
+                messageContent.innerHTML = `
+                    <h2>${title}</h2>
+                    <div class="code-display">${content}</div>
+                `;
+                
+                messageBox.style.display = 'block';
+            }
+
+            closeMessage() {
+                document.getElementById('messageBox').style.display = 'none';
+            }
+
+            showWelcomeMessage() {
+                setTimeout(() => {
+                    this.showMessage(
+                        '🎣 Welcome to EthOS Fishing!',
+                        'Cast your line and collect mysterious 8-letter codes from treasure boxes!<br><br>Maybe one of them works for @Ethereum_OS? 😉'
+                    );
+                }, 1000);
+            }
+
+            startGameLoop() {
+                // Add floating bubbles for ambiance
+                setInterval(() => {
+                    this.createBubble();
+                }, 2000);
+            }
+
+            createBubble() {
+                const bubble = document.createElement('div');
+                bubble.style.position = 'absolute';
+                bubble.style.width = Math.random() * 20 + 10 + 'px';
+                bubble.style.height = bubble.style.width;
+                bubble.style.borderRadius = '50%';
+                bubble.style.background = 'rgba(255, 255, 255, 0.3)';
+                bubble.style.left = Math.random() * window.innerWidth + 'px';
+                bubble.style.bottom = '0px';
+                bubble.style.pointerEvents = 'none';
+                bubble.style.animation = 'bubble-rise 4s linear';
+                bubble.style.zIndex = '5';
+                
+                document.body.appendChild(bubble);
+                
+                setTimeout(() => {
+                    if (bubble.parentNode) {
+                        bubble.remove();
+                    }
+                }, 4000);
+            }
+        }
+
+        // Add bubble animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes bubble-rise {
+                0% {
+                    bottom: 0px;
+                    opacity: 0.7;
+                }
+                100% {
+                    bottom: 100vh;
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Start the game when page loads
+        window.addEventListener('load', () => {
+            new FishingGame();
+        });
+
+        // Prevent context menu on long press
+        window.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
